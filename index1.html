@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Color Palette Generator</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#0f172a;
+    overflow:hidden;
+    padding:20px;
+}
+
+/* Animated Background */
+
+.bg{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+}
+
+.bg span{
+    position:absolute;
+    border-radius:50%;
+    filter:blur(120px);
+    animation:float 10s infinite ease-in-out;
+}
+
+.bg span:nth-child(1){
+    width:450px;
+    height:450px;
+    background:#ff4d6d;
+    top:5%;
+    left:5%;
+}
+
+.bg span:nth-child(2){
+    width:500px;
+    height:500px;
+    background:#6c63ff;
+    right:5%;
+    bottom:5%;
+}
+
+.bg span:nth-child(3){
+    width:350px;
+    height:350px;
+    background:#00d4ff;
+    left:40%;
+    top:40%;
+}
+
+@keyframes float{
+    50%{
+        transform:translateY(-60px);
+    }
+}
+
+/* Container */
+
+.container{
+    width:100%;
+    max-width:1100px;
+
+    background:rgba(255,255,255,.08);
+    backdrop-filter:blur(25px);
+
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:25px;
+
+    padding:35px;
+}
+
+h1{
+    color:white;
+    text-align:center;
+    margin-bottom:25px;
+}
+
+/* Controls */
+
+.controls{
+    display:flex;
+    justify-content:center;
+    gap:15px;
+    flex-wrap:wrap;
+    margin-bottom:30px;
+}
+
+select{
+    padding:14px 18px;
+    border:none;
+    border-radius:12px;
+    font-size:15px;
+    outline:none;
+}
+
+button{
+    padding:14px 28px;
+    border:none;
+    border-radius:12px;
+
+    background:linear-gradient(
+        135deg,
+        #ff4d6d,
+        #6c63ff
+    );
+
+    color:white;
+    font-weight:600;
+    cursor:pointer;
+
+    transition:.3s;
+}
+
+button:hover{
+    transform:translateY(-4px);
+    box-shadow:0 10px 25px rgba(0,0,0,.3);
+}
+
+/* Color Information */
+
+.color-info{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:30px;
+}
+
+.info-card{
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.1);
+
+    border-radius:15px;
+    padding:15px;
+
+    display:flex;
+    align-items:center;
+    gap:12px;
+
+    transition:.3s;
+}
+
+.info-card:hover{
+    transform:translateY(-5px);
+}
+
+.dot{
+    width:35px;
+    height:35px;
+    border-radius:50%;
+    border:2px solid white;
+}
+
+.label{
+    color:#d1d5db;
+    font-size:14px;
+}
+
+.hex{
+    color:white;
+    font-weight:600;
+    cursor:pointer;
+}
+
+/* Palette */
+
+.palette{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:15px;
+}
+
+.color-block{
+    height:180px;
+    border-radius:18px;
+
+    display:flex;
+    justify-content:center;
+    align-items:flex-end;
+
+    color:white;
+    font-weight:600;
+
+    padding:15px;
+
+    cursor:pointer;
+    transition:.3s;
+}
+
+.color-block:hover{
+    transform:scale(1.05);
+}
+
+.toast{
+    position:fixed;
+    bottom:30px;
+    left:50%;
+    transform:translateX(-50%);
+
+    background:#111827;
+    color:white;
+
+    padding:12px 20px;
+    border-radius:10px;
+
+    opacity:0;
+    transition:.3s;
+}
+
+.toast.show{
+    opacity:1;
+}
+
+@media(max-width:768px){
+
+    .color-block{
+        height:130px;
+    }
+
+}
+
+</style>
+</head>
+<body>
+
+<div class="bg">
+    <span></span>
+    <span></span>
+    <span></span>
+</div>
+
+<div class="container">
+
+    <h1>🎨 Color Palette Generator</h1>
+
+    <div class="controls">
+
+        <select id="paletteType">
+            <option value="complementary">Complementary</option>
+            <option value="analogous">Analogous</option>
+            <option value="triadic">Triadic</option>
+            <option value="monochromatic">Monochromatic</option>
+        </select>
+
+        <button id="generateBtn">
+            Generate Palette
+        </button>
+
+    </div>
+
+    <div class="color-info" id="colorInfo"></div>
+
+    <div class="palette" id="palette"></div>
+
+</div>
+
+<div id="toast" class="toast">
+    Copied!
+</div>
+
+<script>
+
+const palette=document.getElementById("palette");
+const colorInfo=document.getElementById("colorInfo");
+const paletteType=document.getElementById("paletteType");
+const generateBtn=document.getElementById("generateBtn");
+
+function randomHex(){
+    return "#"+Math.floor(Math.random()*16777215)
+    .toString(16)
+    .padStart(6,"0");
+}
+
+function showToast(text){
+
+    const toast=document.getElementById("toast");
+
+    toast.textContent=text;
+    toast.classList.add("show");
+
+    setTimeout(()=>{
+        toast.classList.remove("show");
+    },1500);
+}
+
+function copyColor(color){
+    navigator.clipboard.writeText(color);
+    showToast(color+" copied");
+}
+
+function hexToHsl(hex){
+
+    let r=parseInt(hex.substr(1,2),16)/255;
+    let g=parseInt(hex.substr(3,2),16)/255;
+    let b=parseInt(hex.substr(5,2),16)/255;
+
+    let max=Math.max(r,g,b);
+    let min=Math.min(r,g,b);
+
+    let h,s,l=(max+min)/2;
+
+    if(max===min){
+        h=s=0;
+    }else{
+
+        let d=max-min;
+
+        s=l>0.5
+            ? d/(2-max-min)
+            : d/(max+min);
+
+        switch(max){
+
+            case r:
+                h=(g-b)/d+(g<b?6:0);
+                break;
+
+            case g:
+                h=(b-r)/d+2;
+                break;
+
+            case b:
+                h=(r-g)/d+4;
+                break;
+        }
+
+        h/=6;
+    }
+
+    return{
+        h:h*360,
+        s:s*100,
+        l:l*100
+    };
+}
+
+function hslToHex(h,s,l){
+
+    s/=100;
+    l/=100;
+
+    let c=(1-Math.abs(2*l-1))*s;
+    let x=c*(1-Math.abs((h/60)%2-1));
+    let m=l-c/2;
+
+    let r=0,g=0,b=0;
+
+    if(h<60){r=c;g=x;}
+    else if(h<120){r=x;g=c;}
+    else if(h<180){g=c;b=x;}
+    else if(h<240){g=x;b=c;}
+    else if(h<300){r=x;b=c;}
+    else{r=c;b=x;}
+
+    r=Math.round((r+m)*255);
+    g=Math.round((g+m)*255);
+    b=Math.round((b+m)*255);
+
+    return "#" +
+        r.toString(16).padStart(2,"0") +
+        g.toString(16).padStart(2,"0") +
+        b.toString(16).padStart(2,"0");
+}
+
+function generatePalette(){
+
+    palette.innerHTML="";
+    colorInfo.innerHTML="";
+
+    const base=randomHex();
+    const hsl=hexToHsl(base);
+
+    let colors=[];
+
+    switch(paletteType.value){
+
+        case "complementary":
+
+            colors=[
+                base,
+                hslToHex(
+                    (hsl.h+180)%360,
+                    hsl.s,
+                    hsl.l
+                )
+            ];
+            break;
+
+        case "analogous":
+
+            colors=[
+                hslToHex(
+                    (hsl.h-30+360)%360,
+                    hsl.s,
+                    hsl.l
+                ),
+                base,
+                hslToHex(
+                    (hsl.h+30)%360,
+                    hsl.s,
+                    hsl.l
+                )
+            ];
+            break;
+
+        case "triadic":
+
+            colors=[
+                base,
+                hslToHex(
+                    (hsl.h+120)%360,
+                    hsl.s,
+                    hsl.l
+                ),
+                hslToHex(
+                    (hsl.h+240)%360,
+                    hsl.s,
+                    hsl.l
+                )
+            ];
+            break;
+
+        case "monochromatic":
+
+            colors=[
+                hslToHex(hsl.h,hsl.s,20),
+                hslToHex(hsl.h,hsl.s,35),
+                hslToHex(hsl.h,hsl.s,50),
+                hslToHex(hsl.h,hsl.s,65),
+                hslToHex(hsl.h,hsl.s,80)
+            ];
+            break;
+    }
+
+    colors.forEach((color,index)=>{
+
+        colorInfo.innerHTML+=`
+        <div class="info-card">
+
+            <div class="dot"
+            style="background:${color}">
+            </div>
+
+            <div>
+
+                <div class="label">
+                    Color ${String.fromCharCode(65+index)}
+                </div>
+
+                <div class="hex"
+                onclick="copyColor('${color}')">
+                    ${color}
+                </div>
+
+            </div>
+
+        </div>
+        `;
+
+        palette.innerHTML+=`
+        <div
+        class="color-block"
+        onclick="copyColor('${color}')"
+        style="background:${color}">
+            ${color}
+        </div>
+        `;
+    });
+}
+
+generateBtn.addEventListener(
+    "click",
+    generatePalette
+);
+
+generatePalette();
+
+</script>
+
+</body>
+</html>
